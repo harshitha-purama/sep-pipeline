@@ -1,170 +1,133 @@
-# SEP Cross-Modal Analysis
-### Somatosensory Evoked Potentials across EEG, ESG, and ENG recordings
+# SEP pipeline: following a nerve signal from arm to brain
 
-This project analyses somatosensory evoked potentials (SEPs) from a multimodal neurophysiology dataset, comparing signal quality and component characteristics across three recording modalities simultaneously captured during median nerve stimulation.
+Somatosensory evoked potential (SEP) analysis across nerve, spinal cord and scalp recordings, using public data from OpenNeuro.
 
----
+When the median nerve is stimulated at the wrist, the signal passes the brachial plexus, reaches the cervical spinal cord and arrives at the somatosensory cortex about 20 ms later. This project measures each stage in the same people and estimates the **central conduction time**, the delay between the spinal cord and cortex.
 
-## Dataset
+## Main result
 
-**OpenNeuro ds004388** — Somatosensory evoked potentials in the human spinal cord  
-Subject: sub-001, task: median nerve stimulation, run-03  
-One subject analysed so far (sub-001)
+In the first 6 participants of [OpenNeuro ds004388](https://doi.org/10.18112/openneuro.ds004388.v1.0.0) (500 stimuli each):
 
-Three recording modalities in a single session:
-
-| Modality | Channels | What it records |
-|---|---|---|
-| EEG | 64 scalp electrodes | Cortical somatosensory response |
-| ESG | 39 spinal surface electrodes | Spinal cord signal |
-| ENG | EP (Erb's point) | Peripheral nerve at the brachial plexus |
-
----
-
-## What are SEPs?
-
-When a nerve is electrically stimulated (here: the median nerve at the wrist), the signal travels from the peripheral nerve up through the spinal cord and arrives at the brain. Each stage of this journey produces a measurable electrical deflection:
-
-- **N9** at the peripheral nerve (Erb's point) — the signal arrives at the brachial plexus around 10 ms after stimulation
-- **N13** at the spinal cord surface — the signal reaches the dorsal horn of the cervical spine around 13 ms
-- **N20** at the scalp — the signal arrives at the primary somatosensory cortex around 20 ms
-
-The time between the cervical N13 and the N20 is the **central conduction time**, a direct measure of spinal cord and brainstem pathway integrity. This is used clinically to monitor patients during spinal surgery and to diagnose conditions like multiple sclerosis.
-
----
-
-## Results
-
-### Ascending Somatosensory Pathway
-
-The figure below shows the evoked waveform from each modality. Left to right represents the physical path of the signal from the peripheral nerve to the cortex.
-
-![Ascending Pathway](results/figures/real_data_ascending_pathway.png)
-
-> **Status: under revision.** The table below is a first pass. It takes the largest absolute value across all channels in each window, with no cardiac artefact removal or stimulus artefact handling, so the labels are not yet reliable. The "N20" is positive on FC2, a frontal channel, and the "P25" is negative. A true N20 is negative over the right centro-parietal scalp for this left-wrist stimulation. The "N13" sits at the edge of its 10-18 ms window on one channel, 5 ms later than the name implies, and it is not visible in the channel mean.
-
-First-pass peak picks:
-
-| Modality | Component | Latency | Amplitude | Clinical range |
+| Response | Recorded at | Valid in | Latency (mean ± SD) | Amplitude (mean) |
 |---|---|---|---|---|
-| ENG (peripheral nerve) | N9 | 10.8 ms | 4.3 µV | 9 to 12 ms |
-| ESG (spinal cord) | N13 | 17.8 ms | 3.5 µV | 13 to 18 ms |
-| EEG (cortex) | N20 | 20.0 ms | 6.6 µV | 19 to 22 ms |
-| EEG (cortex) | P25 | 30.0 ms | 5.2 µV | 24 to 30 ms |
-| EEG (cortex) | N35 | 43.4 ms | 3.2 µV | 35 to 50 ms |
+| N9 | Erb's point (peripheral nerve) | 5 of 6 | 10.3 ± 0.7 ms | -2.7 µV |
+| N13 | SC6 (cervical spinal cord) | 6 of 6 | 13.5 ± 0.8 ms | -1.4 µV |
+| N20 | CP4 (scalp) | 6 of 6 | 19.3 ± 1.0 ms | -3.8 µV |
 
-N9-to-N20 interval: 9.2 ms (20.0 minus 10.8), pending the revision above. Central conduction time proper is measured from the cervical N13 to the N20.
+**Central conduction time (N13 to N20): 5.8 ± 0.3 ms**, range 5.5 to 6.1 ms, n = 6.
 
-### Signal-to-Noise Ratio by Modality
+Means use valid peaks only.
 
-![SNR Comparison](results/figures/real_data_snr_comparison.png)
+![Average responses at the nerve, spinal cord and scalp](results/figures/sep_fixed_channels.png)
 
-EEG shows the highest mean per-channel SNR (4.1 dB). SNR is computed per channel and then averaged, so channel count does not explain the difference. The spinal and peripheral responses are smaller, and the stimulus artefact is not yet removed. All 500 stimulus trials were used for averaging.
+*Grey: each participant. Black: group average. Blue: the search window for each response.*
 
-### Cross-Modal Comparison (Development Dataset)
+<details>
+<summary>Results for each participant</summary>
 
-The pipeline was first developed and validated on the MNE somatosensory MEG dataset before being applied to the real OpenNeuro data. The figure below compares gradiometer (spatially specific, analogous to ESG) versus magnetometer (more diffuse, analogous to scalp EEG) responses.
+| Participant | N9 (ms) | N13 (ms) | N20 (ms) | N13 to N20 (ms) |
+|---|---|---|---|---|
+| sub-001 | 10.8 | 13.5 | 19.5 | 6.0 |
+| sub-002 | 9.8 | 13.1 | 18.8 | 5.7 |
+| sub-003 | 11.0 | 14.8 | 20.9 | 6.1 |
+| sub-004 | 10.3 | 13.9 | 19.8 | 5.9 |
+| sub-005 | not valid | 12.9 | 18.4 | 5.5 |
+| sub-006 | 9.4 | 12.7 | 18.2 | 5.5 |
 
-![Cross-Modal Comparison](results/figures/cross_modal_comparison.png)
+Amplitudes and z-scores are in [`results/sep_fixed_channels.csv`](results/sep_fixed_channels.csv).
 
-Both sensor types captured the N20 at the same latency (23.3 ms), confirming they reflect the same neural generator. The P45 component diverged between modalities (43 ms vs 57 ms), which reflects differential sensitivity to late cortical processing.
+</details>
 
-### ICC Reliability Analysis
+## Method
 
-![ICC Analysis](results/figures/icc_analysis.png)
+Each response is read from one channel, with its polarity and search window fixed in the code:
 
-Intraclass correlation coefficient (ICC(A,1), two-way random effects, absolute agreement) was computed to assess how reliably each component can be measured across repeated sampling. Mid-latency components (P25, N35) showed excellent ICC (above 0.90) for gradiometer recordings, while early components were more variable due to the narrow search window.
+| Response | Channel | Reference | Expected peak | Window |
+|---|---|---|---|---|
+| N9 | EP | as recorded | negative | 7 to 13 ms |
+| N13 | SC6 | AC | negative | 11 to 16 ms |
+| N20 | CP4 | Fz | negative | 17 to 24 ms |
 
-### Summary Figure
+1. Interpolate across the stimulus artefact (-2 to 5 ms), before filtering so that it cannot ring into the response.
+2. Band-pass filter, 30 to 400 Hz.
+3. Cut epochs from -100 to 80 ms and subtract the -100 to -10 ms baseline.
+4. Average all trials and find the most negative point in the window.
+5. Accept the peak only if it is negative, a local minimum, at least 3 baseline SDs from zero and not on the edge of its window.
 
-![Summary](results/figures/summary.png)
+The tests use simulated recordings to check that known latencies are recovered through the artefact, and that wrong-polarity or absent responses are rejected.
 
----
+### Why the first version was replaced
 
-## Pipeline
+The first version (`src/real_data_pipeline.py`) took the largest absolute value across all channels, in one participant. That can select the wrong electrode or polarity: its "N20" was a positive peak on a frontal channel, and its "N13" sat at the edge of the search window. The version above fixes the channel, polarity and window, and rejects peaks that fail the checks. The old script and outputs are kept only as a record.
 
-```
-src/
-  sep_fixed_channels.py     corrected analysis: fixed channels, artefact interpolation, validity checks
-  sep_pipeline.py           preprocessing, epoching, component extraction, SNR
-  cross_modal_comparison.py two-modality comparison with bootstrap statistics
-  icc_analysis.py           intraclass correlation coefficient across pseudo-subjects
-  real_data_pipeline.py     first-pass pipeline on real ds004388 data (EEG, ESG, ENG)
-  generate_report.py        summary figures, results table, written report
+## Limitations
 
-results/
-  report.txt                full written results summary
-  results_table.csv         component latency and amplitude by modality
-  real_data_results.csv     results from ds004388 sub-001
-  icc_table.csv             ICC values with 95% confidence intervals
-  figures/                  all generated figures
-```
+- Six participants, the first six in the dataset. All summary values are descriptive.
+- N9 in sub-005 was 2.3 SDs from baseline, below the cutoff of 3, so it is reported as not valid.
+- N13 in sub-004 only just passed, at 3.15 SDs.
+- Cardiac artefact is not removed. Stimuli are not locked to the heartbeat, so averaging reduces it but may not eliminate it.
+- Latencies have not been compared with clinical norms, which depend on the filter and electrode setup. This is not a diagnostic tool.
 
-### Preprocessing
+## Run it
 
-Each modality uses different filter settings because scalp EEG, spinal ESG, and peripheral ENG signals have different frequency characteristics:
+**In the browser:** [open the notebook in Colab](https://colab.research.google.com/github/harshitha-purama/sep-pipeline/blob/main/notebooks/rerun_sep_fixed_channels.ipynb) and choose **Runtime > Run all**. It downloads the recordings and reproduces the results above.
 
-| Modality | Highpass | Lowpass | Rationale |
-|---|---|---|---|
-| EEG | 30 Hz | 2000 Hz | Removes slow cortical drifts |
-| ESG | 5 Hz | 2000 Hz | Spinal SEPs have lower frequency content |
-| ENG | 5 Hz | 2000 Hz | Peripheral nerve signals also lower frequency |
-
-All data was notch filtered at 50 Hz (European power line), resampled from 10,000 Hz to 5,000 Hz, epoched from -20 ms to +80 ms around each stimulus, and baseline corrected using the pre-stimulus window.
-
----
-
-## Requirements
+**Locally:**
 
 ```bash
-pip install mne mne-bids openneuro-py numpy scipy matplotlib seaborn pandas pingouin
+git clone https://github.com/harshitha-purama/sep-pipeline.git
+cd sep-pipeline
+pip install mne numpy scipy pandas matplotlib pytest awscli
+python -m pytest tests
 ```
 
-### Getting the data
-
-The full dataset is too large to include. Download one subject directly from OpenNeuro's S3 bucket (no account required):
+The recordings are too large for this repository. Download them from OpenNeuro (no account needed). For one participant:
 
 ```bash
-mkdir -p data/ds004388/sub-001/eeg
-
-aws --no-sign-request s3 cp \
-  s3://openneuro.org/ds004388/sub-001/eeg/sub-001_task-median_run-03_eeg.set \
-  data/ds004388/sub-001/eeg/
-
-aws --no-sign-request s3 cp \
-  s3://openneuro.org/ds004388/sub-001/eeg/sub-001_task-median_run-03_eeg.fdt \
-  data/ds004388/sub-001/eeg/
-
-aws --no-sign-request s3 cp \
-  s3://openneuro.org/ds004388/sub-001/eeg/sub-001_task-median_run-03_channels.tsv \
-  data/ds004388/sub-001/eeg/
-
-aws --no-sign-request s3 cp \
-  s3://openneuro.org/ds004388/sub-001/eeg/sub-001_task-median_run-03_events.tsv \
-  data/ds004388/sub-001/eeg/
+aws --no-sign-request s3 cp s3://openneuro.org/ds004388/sub-001/eeg/ data/ds004388/sub-001/eeg/ \
+  --recursive --exclude "*" --include "*task-median_run-*_eeg.set" --include "*task-median_run-*_eeg.fdt"
 ```
 
-### Running
-
-The corrected analysis reads each component from one fixed channel, across several subjects. [Open it in Colab](https://colab.research.google.com/github/harshitha-purama/sep-pipeline/blob/main/notebooks/rerun_sep_fixed_channels.ipynb) or run:
+Repeat for the other participants, then run:
 
 ```bash
-python src/sep_fixed_channels.py --subjects sub-001 sub-002   # corrected analysis
-python src/real_data_pipeline.py     # first-pass results on real data
-python src/sep_pipeline.py           # development pipeline on MNE somato dataset
-python src/cross_modal_comparison.py # cross-modal comparison
-python src/icc_analysis.py           # reliability analysis
-python src/generate_report.py        # summary report and figures
+python src/sep_fixed_channels.py --subjects sub-001 sub-002 sub-003 sub-004 sub-005 sub-006
 ```
 
----
+## Repository layout
+
+```
+src/sep_fixed_channels.py                     main analysis
+notebooks/rerun_sep_fixed_channels.ipynb      reproduces the main result in Colab
+tests/                                        tests on simulated recordings
+results/sep_fixed_channels.csv                results for each participant
+results/sep_fixed_channels_summary.csv        group summary
+results/figures/sep_fixed_channels.png        main figure
+```
+
+<details>
+<summary>Earlier development work</summary>
+
+These scripts came before the main analysis, and none of the results above depend on them. `src/icc_analysis.py` also needs `pingouin`.
+
+- `src/real_data_pipeline.py`: the replaced first version, run on sub-001.
+- `src/sep_pipeline.py`, `src/cross_modal_comparison.py`, `src/icc_analysis.py`, `src/generate_report.py`: built on the MNE somatosensory **MEG** sample, which is one person. Gradiometers and magnetometers stood in for two recording types; they are not spinal or scalp recordings.
+- The intraclass correlations in `results/icc_table.csv` come from random splits of that one person's trials ("pseudo-subjects"). They do not measure reliability between people. The P25 and N35 windows also overlap, and in `results/report.txt` both picked the same 40 ms peak.
+
+</details>
+
+## Next steps
+
+- Run all participants in the dataset.
+- Remove cardiac artefact and check whether N13 becomes clearer.
+- Measure split-half reliability within each participant.
 
 ## References
 
-Cruccu G, Aminoff MJ, Curio G, et al. Recommendations for the clinical use of somatosensory-evoked potentials. *Clinical Neurophysiology*. 2008;119(8):1705-1719.
+- Nierula B, Stephani T, Kaptan M, et al. *Somatosensory evoked potentials in the human spinal cord to mixed nerve stimulation.* OpenNeuro ds004388. [doi:10.18112/openneuro.ds004388.v1.0.0](https://doi.org/10.18112/openneuro.ds004388.v1.0.0)
+- Nierula B, et al. (2024). A multichannel electrophysiological approach to noninvasively and precisely record human spinal cord activity. *PLOS Biology*. [doi:10.1371/journal.pbio.3002828](https://doi.org/10.1371/journal.pbio.3002828)
+- Cruccu G, Aminoff MJ, Curio G, et al. (2008). Recommendations for the clinical use of somatosensory-evoked potentials. *Clinical Neurophysiology*, 119(8), 1705-1719.
 
-Nuwer MR. Spinal cord monitoring with somatosensory techniques. *Journal of Clinical Neurophysiology*. 1998;15(3):183-193.
+## Licence
 
-Dataset: Nierula B, Stephani T, Kaptan M, et al. Somatosensory evoked potentials in the human spinal cord to mixed nerve stimulation. OpenNeuro ds004388. doi:10.18112/openneuro.ds004388.v1.0.0
-
-Nierula B, et al. A multichannel electrophysiological approach to noninvasively and precisely record human spinal cord activity. *PLOS Biology*. 2024. doi:10.1371/journal.pbio.3002828
+Code: [MIT](LICENSE). The ds004388 dataset is shared by its authors under CC0.

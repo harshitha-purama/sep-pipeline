@@ -1,0 +1,4 @@
+component,n_valid,latency_mean_ms,latency_sd_ms,amplitude_mean_uv
+N13,6,13.48,0.78,-1.36
+N20,6,19.27,1.01,-3.83
+N9,5,10.26,0.67,-2.75
